@@ -4,7 +4,7 @@
 
 # NesTAb
 
-**Save, manage and restore your browser tab sessions**
+**NesTAb** — A minimal browser extension that saves your open tabs as named sessions so you can close them, free up RAM, and restore them anytime with one click. Built for people who live with too many tabs open and need a smarter way to manage them without losing anything.
 
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Manifest](https://img.shields.io/badge/manifest-v3-green?style=flat-square)](manifest.json)
@@ -78,7 +78,7 @@ Each saved session has four action buttons:
 
 | Button | Action |
 |--------|--------|
-| ✏️ Pencil | Edit session name and tab list |
+| ✏️ Pencil | Edit session name, remove tabs, or add new open tabs |
 | ↗️ Restore | Reopen all saved tabs in new tabs |
 | ✕ X | Close currently open tabs matching this session |
 | 🗑️ Trash | Delete the session permanently |
@@ -109,7 +109,6 @@ Click **Close All Tabs** to clear your window instantly and see how much memory 
 
 - [ ] Cloud sync across devices
 - [ ] Auto-save session on window close
-- [ ] Search through saved sessions
 - [ ] Keyboard shortcuts
 - [ ] Firefox support
 

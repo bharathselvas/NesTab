@@ -15,8 +15,7 @@
 
 <br/>
 
-<!-- Replace with your actual GIF -->
-![NesTAb Demo](demo.gif)
+<img src="screenshots/sessions.png" width="380" alt="NesTAb popup showing saved sessions" />
 
 </div>
 
@@ -40,13 +39,11 @@ NesTAb fixes that. Save your tabs into named sessions, close them guilt-free, an
 | ✏️ | **Edit sessions** | Rename, remove, or add new tabs to any session |
 | ➕ | **Add tabs in edit** | Add currently open tabs to an existing session while editing |
 | ✕ | **Close matching tabs** | Close open tabs that belong to a saved session |
-| ⚡ | **Close all tabs** | Clear the window, open a fresh tab, see RAM freed |
+| ⚡ | **Close all tabs** | Clear the window and open a fresh tab |
 | 📥 | **Import sessions** | Restore sessions from a JSON backup file |
 | 📤 | **Export sessions** | Backup all sessions as a JSON file |
 | 🛡️ | **Safe deletions** | Every destructive action asks for confirmation |
 | 💽 | **Persistent storage** | Sessions survive popup close and browser restarts |
-
----
 
 ---
 
@@ -84,13 +81,17 @@ Each saved session has four action buttons:
 | 🗑️ Trash | Delete the session permanently |
 
 **3. Free up RAM**
-Click **Close All Tabs** to clear your window instantly and see how much memory was freed.
+Click **Close All Tabs** to clear your window instantly.
 
 ---
 
 ## Screenshots
 
 <div align="center">
+
+| Saved sessions | Choose tabs to save | Edit a session |
+|:---:|:---:|:---:|
+| <img src="screenshots/sessions.png" width="260" alt="List of saved sessions" /> | <img src="screenshots/save.png" width="260" alt="Checklist of tabs to save" /> | <img src="screenshots/edit.png" width="260" alt="Session edit panel" /> |
 
 </div>
 

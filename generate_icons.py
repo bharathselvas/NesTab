@@ -1,3 +1,5 @@
+import os
+
 from PIL import Image, ImageDraw, ImageFont
 
 SIZES = [16, 48, 128]
@@ -50,7 +52,7 @@ def generate(size, path):
     print(f"  Saved {path}  ({size}x{size})")
 
 if __name__ == '__main__':
-    out = '/home/bharath/Projects/tab-saver-extension/icons'
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons')
     for s in SIZES:
         generate(s, f'{out}/icon{s}.png')
     print("Done")

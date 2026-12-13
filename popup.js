@@ -1,6 +1,6 @@
 // ─── Constants ──────────────────────────────────────────────────────
 const STORAGE_KEY = 'tabSaver_sessions';
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
 const VERSION_KEY = 'tabSaver_version';
 const TOAST_DURATION = 3000;
 const MAX_NAME_LENGTH = 50;
@@ -14,6 +14,7 @@ let currentEditingId = null;
 let pendingConfirm = null;
 let toastTimer = null;
 let isOperationInProgress = false;
+let checklistTabs = []; // tabs shown in the save checklist, indexed by checkbox data-i
 
 // ─── Security & Validation ─────────────────────────────────────────────
 
@@ -41,14 +42,24 @@ function isBrowserUrl(url) {
   return BROWSER_URLS.some(prefix => url.startsWith(prefix));
 }
 
-function escapeText(str) {
+function unescapeText(str) {
   if (!str || typeof str !== 'string') return '';
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+  // Older versions escaped on every read+save cycle, so undo repeatedly until stable.
+  let prev;
+  do {
+    prev = str;
+    str = str
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#039;/g, "'")
+      .replace(/&amp;/g, '&');
+  } while (str !== prev);
+  return str;
+}
+
+function newId() {
+  return (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 // ─── Storage with Versioning & Quota Management ─────────────────────────────────
@@ -90,9 +101,35 @@ function migrateStorage() {
   if (currentVersion < STORAGE_VERSION) {
     console.log(`Migrating storage from version ${currentVersion} to ${STORAGE_VERSION}`);
     
-    // Add migration logic here for future versions
-    if (currentVersion === 0) {
-      // Initial migration - add any needed transformations
+    if (currentVersion < 2) {
+      // v2: store raw (unescaped) text and stable string IDs
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const sessions = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(sessions)) {
+          const seen = new Set();
+          const migrated = sessions
+            .filter(s => s && typeof s === 'object')
+            .map(s => {
+              let id = s.id != null ? String(s.id) : newId();
+              if (seen.has(id)) id = newId();
+              seen.add(id);
+              return {
+                ...s,
+                id,
+                name: unescapeText(s.name || 'Untitled'),
+                tabs: (Array.isArray(s.tabs) ? s.tabs : []).map(t => ({
+                  ...t,
+                  title: unescapeText((t && t.title) || '')
+                }))
+              };
+            });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        }
+      } catch (e) {
+        console.error('Storage migration failed:', e);
+        return; // leave version unchanged so it retries next time
+      }
     }
     
     localStorage.setItem(VERSION_KEY, STORAGE_VERSION.toString());
@@ -121,13 +158,15 @@ function getSessions() {
         .filter(t => t && typeof t === 'object' && isValidUrl(t.url))
         .map(t => ({
           url: t.url || '',
-          title: escapeText(t.title || ''),
+          title: typeof t.title === 'string' ? t.title : '',
           favIconUrl: t.favIconUrl || ''
         }));
       
+      if (s.id == null) return null;
+      
       return {
-        id: s.id || Date.now(),
-        name: escapeText(s.name || 'Untitled'),
+        id: String(s.id),
+        name: typeof s.name === 'string' && s.name ? s.name : 'Untitled',
         savedAt: s.savedAt || Date.now(),
         version: s.version || 1,
         tabs
@@ -199,21 +238,7 @@ function showToast(message, type = 'success') {
   // Sanitize message
   el.textContent = message;
   
-  // Update styling based on type
-  el.className = 'toast';
-  
-  if (type === 'error') {
-    el.style.borderColor = '#f44747';
-    el.style.color = '#f44747';
-  } else if (type === 'warning') {
-    el.style.borderColor = '#cca700';
-    el.style.color = '#cca700';
-  } else {
-    el.style.borderColor = '#3c3c3c';
-    el.style.color = '#4ec9b0';
-  }
-  
-  el.classList.remove('hidden');
+  el.className = `toast toast-${type === 'error' || type === 'warning' ? type : 'success'}`;
   
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
@@ -232,7 +257,7 @@ function showModal(title, name, confirmText, onConfirm, isDangerous = false) {
   if (!titleEl || !nameEl || !confirmBtn || !modal) return;
   
   titleEl.textContent = title;
-  nameEl.textContent = name ? `"${escapeText(name)}"` : '';
+  nameEl.textContent = name || '';
   confirmBtn.textContent = confirmText;
   
   // Style based on danger level
@@ -307,14 +332,20 @@ function createTab(options) {
   });
 }
 
-// ─── RAM Estimation (Improved) ──────────────────────────────────────────────
+function closedMessage(count) {
+  return `${count} tab${count !== 1 ? 's' : ''} closed`;
+}
 
-async function estimateRamSavings(tabCount) {
-  // More accurate estimation based on actual Chrome memory usage patterns
-  // Base estimate ~50-100MB per tab, varying by content
-  const baseEstimate = tabCount * 75; 
-  const variance = Math.floor(Math.random() * 20);
-  return baseEstimate + variance;
+function updateTab(tabId, props) {
+  return new Promise((resolve) => {
+    chrome.tabs.update(tabId, props, (tab) => {
+      if (handleChromeError('updateTab')) {
+        resolve(null);
+        return;
+      }
+      resolve(tab);
+    });
+  });
 }
 
 // ─── Loading States ──────────────────────────────────────────────────────────
@@ -344,20 +375,6 @@ function findDuplicateSession(sessionName, excludeId = null) {
     s.name.toLowerCase() === sessionName.toLowerCase() && 
     s.id !== excludeId
   );
-}
-
-function findSimilarSessionUrls(tabUrls, excludeId = null) {
-  const sessions = getSessions();
-  return sessions.filter(s => {
-    if (s.id === excludeId) return false;
-    
-    const sessionUrls = new Set(s.tabs.map(t => t.url));
-    const intersection = tabUrls.filter(url => sessionUrls.has(url));
-    
-    // Consider similar if >50% overlap
-    return intersection.length > 0 && 
-           intersection.length / Math.max(tabUrls.length, s.tabs.length) > 0.5;
-  });
 }
 
 // ─── Import/Export Functionality ─────────────────────────────────────────────
@@ -403,15 +420,15 @@ function importSessions(file) {
         const validSessions = data.sessions
           .filter(s => s && typeof s === 'object' && s.tabs && Array.isArray(s.tabs))
           .map(s => ({
-            id: Date.now() + Math.random(), // Generate new IDs
-            name: escapeText(s.name || 'Imported Session'),
+            id: newId(),
+            name: String(s.name || 'Imported Session').slice(0, MAX_NAME_LENGTH),
             savedAt: Date.now(),
             version: s.version || 1,
             tabs: s.tabs
               .filter(t => t && isValidUrl(t.url))
               .map(t => ({
                 url: t.url,
-                title: escapeText(t.title || ''),
+                title: typeof t.title === 'string' ? t.title : '',
                 favIconUrl: t.favIconUrl || ''
               }))
           }))
@@ -462,7 +479,9 @@ async function handleCloseAll() {
       setLoadingState(true, 'closeAll');
       
       try {
-        const newTab = await createTab({});
+        // Create the replacement tab inactive: activating it would close the
+        // popup and kill this script before the other tabs are removed.
+        const newTab = await createTab({ active: false });
         const newTabId = newTab ? newTab.id : null;
         
         const tabs = await getCurrentTabs();
@@ -482,10 +501,10 @@ async function handleCloseAll() {
           return;
         }
         
+ showSuccessToast(closedMessage(ids.length));
+        // Close the active tab (and so the popup) last.
         await closeTabIds(ids);
-        
-        const mb = await estimateRamSavings(ids.length);
-        showSuccessToast(`${ids.length} tab${ids.length !== 1 ? 's' : ''} closed · ~${mb} MB freed`);
+        if (newTabId !== null) await updateTab(newTabId, { active: true });
         
       } catch (error) {
         console.error('Error closing tabs:', error);
@@ -537,14 +556,15 @@ async function confirmSaveName() {
       ', ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   }
   
-  // Check for duplicates
-  const duplicate = findDuplicateSession(name);
-  if (duplicate) {
-    if (!confirm(`A session named "${name}" already exists. Continue anyway?`)) {
-      return;
-    }
+  if (findDuplicateSession(name)) {
+    showModal('A session with this name already exists. Save anyway?', name, 'Save', () => loadSaveChecklist(name));
+    return;
   }
   
+  await loadSaveChecklist(name);
+}
+
+async function loadSaveChecklist(name) {
   try {
     const tabs = await getCurrentTabs();
     
@@ -561,6 +581,7 @@ async function confirmSaveName() {
       return;
     }
     
+    checklistTabs = validTabs;
     renderChecklist(validTabs);
     
     const saveChecklistStep = document.getElementById('saveChecklistStep');
@@ -592,7 +613,7 @@ function renderChecklist(tabs) {
     cb.type = 'checkbox';
     cb.checked = true;
     cb.dataset.i = i;
-    cb.setAttribute('aria-label', `Select ${escapeText(tab.title || tab.url)}`);
+    cb.setAttribute('aria-label', `Select ${tab.title || tab.url}`);
     
     const img = document.createElement('img');
     img.className = 'favicon';
@@ -616,7 +637,7 @@ async function confirmSaveChecklist() {
   const saveChecklistStep = document.getElementById('saveChecklistStep');
   if (!saveChecklistStep) return;
   
-  const name = escapeText(saveChecklistStep.dataset.name || 'Untitled');
+  const name = saveChecklistStep.dataset.name || 'Untitled';
   const checkboxes = document.querySelectorAll('#tabChecklist .check-item input[type="checkbox"]:checked');
   
   if (!checkboxes.length) {
@@ -627,24 +648,25 @@ async function confirmSaveChecklist() {
   setLoadingState(true, 'save');
   
   try {
-    const tabs = await getCurrentTabs();
+    // Look up selected tabs in the same list the checklist was rendered from,
+    // then only close those that are still open.
+    const openTabs = await getCurrentTabs();
+    const openIds = new Set(openTabs.map(t => t.id));
+    const currentId = openTabs.find(t => t.active)?.id;
     const tabData = [];
     const closeIds = [];
-    const currentId = tabs.find(t => t.active)?.id;
     
     checkboxes.forEach(cb => {
-      const idx = parseInt(cb.dataset.i);
-      const tab = tabs[idx];
+      const tab = checklistTabs[parseInt(cb.dataset.i, 10)];
+      if (!tab || !tab.url || !isValidUrl(tab.url) || isBrowserUrl(tab.url)) return;
       
-      if (tab && tab.url && isValidUrl(tab.url) && !isBrowserUrl(tab.url)) {
-        tabData.push({ 
-          url: tab.url, 
-          title: escapeText(tab.title || ''), 
-          favIconUrl: tab.favIconUrl || '' 
-        });
-      }
+      tabData.push({ 
+        url: tab.url, 
+        title: tab.title || '', 
+        favIconUrl: tab.favIconUrl || '' 
+      });
       
-      if (tab && tab.id !== chrome.tabs.TAB_ID_NONE && tab.id !== currentId) {
+      if (openIds.has(tab.id) && tab.id !== chrome.tabs.TAB_ID_NONE && tab.id !== currentId) {
         closeIds.push(tab.id);
       }
     });
@@ -656,7 +678,7 @@ async function confirmSaveChecklist() {
     
     const sessions = getSessions();
     sessions.push({ 
-      id: Date.now(), 
+      id: newId(), 
       name, 
       savedAt: Date.now(), 
       version: STORAGE_VERSION,
@@ -668,13 +690,13 @@ async function confirmSaveChecklist() {
       return;
     }
     
-    const mb = await estimateRamSavings(closeIds.length);
     hideSaveFlow();
+    checklistTabs = [];
     renderSessionList();
     
     if (closeIds.length > 0) {
       await closeTabIds(closeIds);
-      showSuccessToast(`${closeIds.length} tab${closeIds.length !== 1 ? 's' : ''} closed · ~${mb} MB freed`);
+      showSuccessToast(`Session saved · ${closedMessage(closeIds.length)}`);
     } else {
       showSuccessToast('Session saved successfully');
     }
@@ -815,7 +837,7 @@ function createSessionCard(session) {
     cb.type = 'checkbox';
     cb.checked = true;
     cb.dataset.i = i;
-    cb.setAttribute('aria-label', `Keep ${escapeText(t.title || t.url)}`);
+    cb.setAttribute('aria-label', `Keep ${t.title || t.url}`);
     
     const img = document.createElement('img');
     img.className = 'favicon';
@@ -925,16 +947,12 @@ async function populateAddTabs(id) {
     addTabsList.innerHTML = '';
 
     if (newTabs.length === 0) {
-      addTabsList.textContent = 'No new tabs to add';
-      addTabsList.style.padding = '8px 6px';
-      addTabsList.style.color = '#777';
-      addTabsList.style.fontSize = '12px';
+      const msg = document.createElement('div');
+      msg.className = 'list-note';
+      msg.textContent = 'No new tabs to add';
+      addTabsList.appendChild(msg);
       return;
     }
-
-    addTabsList.style.padding = '';
-    addTabsList.style.color = '';
-    addTabsList.style.fontSize = '';
 
     newTabs.forEach((tab, i) => {
       const label = document.createElement('label');
@@ -946,7 +964,7 @@ async function populateAddTabs(id) {
       cb.dataset.addUrl = tab.url;
       cb.dataset.addTitle = tab.title || '';
       cb.dataset.addFavicon = tab.favIconUrl || '';
-      cb.setAttribute('aria-label', `Add ${escapeText(tab.title || tab.url)}`);
+      cb.setAttribute('aria-label', `Add ${tab.title || tab.url}`);
 
       const img = document.createElement('img');
       img.className = 'favicon';
@@ -964,7 +982,7 @@ async function populateAddTabs(id) {
     });
   } catch (error) {
     console.error('Error loading tabs for add:', error);
-    addTabsList.innerHTML = '<div style="padding:8px 6px;color:#f44747;font-size:12px">Failed to load tabs</div>';
+    addTabsList.innerHTML = '<div class="list-note list-note-error">Failed to load tabs</div>';
   }
 }
 
@@ -1003,7 +1021,7 @@ function cancelEdit(id) {
   if (panel) panel.classList.add('hidden');
 }
 
-function saveEdit(id) {
+function saveEdit(id, skipDuplicateCheck = false) {
   if (isOperationInProgress) return;
   
   const card = document.querySelector(`.session-card[data-id="${id}"]`);
@@ -1032,12 +1050,9 @@ function saveEdit(id) {
     return;
   }
   
-  // Check for duplicates
-  const duplicate = findDuplicateSession(newName, id);
-  if (duplicate) {
-    if (!confirm(`A session named "${newName}" already exists. Continue anyway?`)) {
-      return;
-    }
+ if (!skipDuplicateCheck && findDuplicateSession(newName, id)) {
+    showModal('A session with this name already exists. Save anyway?', newName, 'Save', () => saveEdit(id, true));
+    return;
   }
   
   const newTabs = [];
@@ -1062,9 +1077,9 @@ function saveEdit(id) {
   });
   
   if (newTabs.length === 0) {
-    if (!confirm('This will remove all tabs from the session. Continue?')) {
-      return;
-    }
+    // A session with no tabs can't exist, so make the deletion explicit.
+    deleteSession(session, 'No tabs selected. Delete this session?');
+    return;
   }
   
   session.name = newName;
@@ -1133,14 +1148,21 @@ async function closeMatchingTabs(session) {
     return;
   }
   
-  const mb = await estimateRamSavings(ids.length);
-  await closeTabIds(ids);
-  showSuccessToast(`${ids.length} tab${ids.length !== 1 ? 's' : ''} closed · ~${mb} MB freed`);
+  showModal(
+    `Close ${ids.length} open tab${ids.length !== 1 ? 's' : ''} matching this session?`,
+    session.name,
+    'Close',
+    async () => {
+      const closed = await closeTabIds(ids);
+      if (closed.length) showSuccessToast(closedMessage(closed.length));
+    },
+    true
+  );
 }
 
-function deleteSession(session) {
+function deleteSession(session, title = 'Delete session?') {
   showModal(
-    'Delete session?',
+    title,
     session.name,
     'Delete',
     () => {
@@ -1211,23 +1233,7 @@ function setupAccessibility() {
       }
     }
   });
-  
-  // Add live region for screen readers
-  const liveRegion = document.createElement('div');
-  liveRegion.id = 'aria-live-region';
-  liveRegion.setAttribute('aria-live', 'polite');
-  liveRegion.setAttribute('aria-atomic', 'true');
-  liveRegion.className = 'hidden';
-  document.body.appendChild(liveRegion);
-}
 
-function announceToScreenReader(message) {
-  const liveRegion = document.getElementById('aria-live-region');
-  if (liveRegion) {
-    liveRegion.textContent = message;
-    liveRegion.classList.remove('hidden');
-    setTimeout(() => liveRegion.classList.add('hidden'), 1000);
-  }
 }
 
 // ─── Initialize ─────────────────────────────────────────────────────────────
@@ -1259,8 +1265,9 @@ function init() {
   
   document.getElementById('modalCancelBtn').addEventListener('click', hideModal);
   document.getElementById('modalConfirmBtn').addEventListener('click', () => {
-    if (pendingConfirm) pendingConfirm();
+    const action = pendingConfirm;
     hideModal();
+    if (action) action();
   });
   
   const modal = document.getElementById('modal');
@@ -1271,25 +1278,18 @@ function init() {
     
     // Trap focus in modal
     modal.addEventListener('keydown', e => {
-      if (e.key === 'Tab') {
+      if (e.key !== 'Tab') return;
+      const focusable = [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter(el => !el.disabled);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
-        const focusableElements = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-        const firstElement = focusableElements[0];
-        const lastElement = focusableElements[focusableElements.length - 1];
-        
-        if (e.shiftKey) {
-          if (document.activeElement === firstElement) {
-            lastElement.focus();
-          } else {
-            firstElement.focus();
-          }
-        } else {
-          if (document.activeElement === lastElement) {
-            firstElement.focus();
-          } else {
-            lastElement.focus();
-          }
-        }
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     });
   }

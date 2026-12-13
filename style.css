@@ -474,6 +474,26 @@ h1 {
   display: none;
 }
 
+.toast-error {
+  border-color: #f44747;
+  color: #f44747;
+}
+
+.toast-warning {
+  border-color: #cca700;
+  color: #cca700;
+}
+
+.list-note {
+  padding: 8px 6px;
+  color: #777;
+  font-size: 12px;
+}
+
+.list-note-error {
+  color: #f44747;
+}
+
 /* ---- Modal ---- */
 .modal-overlay {
   position: fixed;

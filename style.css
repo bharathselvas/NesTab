@@ -119,10 +119,9 @@ h1 {
   background: #d44;
 }
 
-.btn .material-symbols-outlined,
-.btn-danger-full .material-symbols-outlined,
-.btn-primary .material-symbols-outlined {
-  font-size: 16px;
+.btn .icon {
+  width: 16px;
+  height: 16px;
 }
 
 /* ---- Divider ---- */
@@ -368,8 +367,9 @@ h1 {
   color: #e0e0e0;
 }
 
-.icon-btn .material-symbols-outlined {
-  font-size: 17px;
+.icon-btn .icon {
+  width: 17px;
+  height: 17px;
 }
 
 .icon-btn.danger:hover {
@@ -433,8 +433,9 @@ h1 {
   margin-bottom: 6px;
 }
 
-.edit-section-header .material-symbols-outlined {
-  font-size: 15px;
+.edit-section-header .icon {
+  width: 15px;
+  height: 15px;
 }
 
 .add-refresh-btn {
@@ -443,8 +444,9 @@ h1 {
   padding: 4px 10px;
 }
 
-.add-refresh-btn .material-symbols-outlined {
-  font-size: 14px;
+.add-refresh-btn .icon {
+  width: 14px;
+  height: 14px;
 }
 
 /* ---- Toast ---- */
@@ -539,9 +541,16 @@ h1 {
   gap: 8px;
 }
 
-/* ---- Material Icons ---- */
-.material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+/* ---- Icons (inline Material Symbols SVG) ---- */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
   vertical-align: middle;
-  line-height: 1;
 }
+
+/* ---- Header brand & actions ---- */
+.brand-accent { color: #007acc; }
+.brand-main { color: #ffffff; }
+.header-export { margin-left: auto; }
+.header-import { margin-left: 4px; }

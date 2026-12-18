@@ -4,24 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NesTAb</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz@20..48">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="app">
     <!-- Header -->
     <div class="header">
-      <h1><span style="color:#007acc">Nes</span><span style="color:#ffffff">TAb</span></h1>
+      <h1><span class="brand-accent">Nes</span><span class="brand-main">TAb</span></h1>
     </div>
 
     <!-- Global buttons -->
-    <button id="closeAllBtn" class="btn btn-danger-full" aria-label="Close all tabs in current window">
-      <span class="material-symbols-outlined" aria-hidden="true">power_settings_new</span>
+    <button id="closeAllBtn" class="btn btn-danger-full" data-icon="power_settings_new" aria-label="Close all tabs in current window">
       Close All Tabs
     </button>
 
-    <button id="saveBtn" class="btn btn-primary" aria-label="Save current tabs as a session">
-      <span class="material-symbols-outlined" aria-hidden="true">save</span>
+    <button id="saveBtn" class="btn btn-primary" data-icon="save" aria-label="Save current tabs as a session">
       Save Session
     </button>
 

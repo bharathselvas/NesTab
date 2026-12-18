@@ -15,6 +15,72 @@ let pendingConfirm = null;
 let toastTimer = null;
 let isOperationInProgress = false;
 let checklistTabs = []; // tabs shown in the save checklist, indexed by checkbox data-i
+let sessionsCache = null; // parsed sessions; filled on first read, kept in step by saveSessions
+
+// ─── Icons & Favicons ─────────────────────────────────────────────────
+
+// Material Symbols Outlined (Apache-2.0), bundled as SVG so the popup needs no network.
+const ICONS = {
+  power_settings_new: 'M440-440v-400h80v400h-80Zm40 320q-74 0-139.5-28.5T226-226q-49-49-77.5-114.5T120-480q0-80 33-151t93-123l56 56q-48 40-75 97t-27 121q0 116 82 198t198 82q117 0 198.5-82T760-480q0-64-26.5-121T658-698l56-56q60 52 93 123t33 151q0 74-28.5 139.5t-77 114.5q-48.5 49-114 77.5T480-120Z',
+  save: 'M840-680v480q0 33-23.5 56.5T760-120H200q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h480l160 160Zm-80 34L646-760H200v560h560v-446ZM480-240q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35ZM240-560h360v-160H240v160Zm-40-86v446-560 114Z',
+  edit: 'M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z',
+  restore: 'M480-120q-138 0-240.5-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm112-192L440-464v-216h80v184l128 128-56 56Z',
+  close: 'm256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z',
+  delete: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
+  add_circle: 'M440-280h80v-160h160v-80H520v-160h-80v160H280v80h160v160Zm40 200q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z',
+  refresh: 'M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z',
+  download: 'M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z',
+  upload: 'M440-320v-326L336-542l-56-58 200-200 200 200-56 58-104-104v326h-80ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z',
+  hourglass_empty: 'M320-160h320v-120q0-66-47-113t-113-47q-66 0-113 47t-47 113v120Zm160-360q66 0 113-47t47-113v-120H320v120q0 66 47 113t113 47ZM160-80v-80h80v-120q0-61 28.5-114.5T348-480q-51-32-79.5-85.5T240-680v-120h-80v-80h640v80h-80v120q0 61-28.5 114.5T612-480q51 32 79.5 85.5T720-280v120h80v80H160Z'
+};
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function icon(name) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('viewBox', '0 -960 960 960');
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', ICONS[name] || '');
+  svg.appendChild(path);
+  return svg;
+}
+
+// Chrome's local favicon cache (needs the "favicon" permission): no network requests.
+function faviconSrc(pageUrl) {
+  return chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(pageUrl || '')}&size=32`);
+}
+
+function faviconImg(pageUrl) {
+  const img = document.createElement('img');
+  img.className = 'favicon';
+  img.src = faviconSrc(pageUrl);
+  img.alt = '';
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.onerror = function () { this.style.visibility = 'hidden'; };
+  return img;
+}
+
+function checkItem(cb, pageUrl, text) {
+  const label = document.createElement('label');
+  label.className = 'check-item';
+  const span = document.createElement('span');
+  span.className = 'item-title';
+  span.textContent = text;
+  label.append(cb, faviconImg(pageUrl), span);
+  return label;
+}
+
+const DATE_FMT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const TIME_FMT = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' });
+
+function formatDateTime(d, sep = ' ') {
+  return `${DATE_FMT.format(d)}${sep}${TIME_FMT.format(d)}`;
+}
 
 // ─── Security & Validation ─────────────────────────────────────────────
 
@@ -64,35 +130,11 @@ function newId() {
 
 // ─── Storage with Versioning & Quota Management ─────────────────────────────────
 
-function checkStorageQuota() {
-  try {
-    const testKey = '__quota_test__';
-    const testData = new Array(1024).join('x');
-    localStorage.setItem(testKey, testData);
-    localStorage.removeItem(testKey);
-    
-    // Estimate usage by getting all keys
-    let totalSize = 0;
-    for (let key in localStorage) {
-      if (localStorage.hasOwnProperty(key)) {
-        totalSize += localStorage[key].length * 2; // UTF-16 uses 2 bytes per char
-      }
-    }
-    
-    // localStorage limit is typically 5-10MB
-    const estimatedLimit = 5 * 1024 * 1024; // 5MB conservative estimate
-    const usageRatio = totalSize / estimatedLimit;
-    
-    return {
-      used: totalSize,
-      limit: estimatedLimit,
-      ratio: usageRatio,
-      warning: usageRatio > STORAGE_QUOTA_WARNING
-    };
-  } catch (e) {
-    console.warn('Could not check storage quota:', e);
-    return { used: 0, limit: 5242880, ratio: 0, warning: false };
-  }
+// localStorage is typically capped at 5-10MB; 5MB is the conservative estimate.
+const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
+
+function isNearQuota(serializedLength) {
+  return (serializedLength * 2) / STORAGE_LIMIT_BYTES > STORAGE_QUOTA_WARNING; // UTF-16: 2 bytes/char
 }
 
 function migrateStorage() {
@@ -136,21 +178,25 @@ function migrateStorage() {
   }
 }
 
+// Returns a fresh copy each call, so callers can mutate it before saveSessions().
 function getSessions() {
+  if (!sessionsCache) sessionsCache = readSessions();
+  return sessionsCache.map(s => ({ ...s, tabs: s.tabs.map(t => ({ ...t })) }));
+}
+
+function readSessions() {
   try {
-    migrateStorage();
-    
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
-    
+
     const sessions = JSON.parse(raw);
-    
+
     if (!Array.isArray(sessions)) {
       console.warn('Invalid sessions data format, resetting');
       localStorage.removeItem(STORAGE_KEY);
       return [];
     }
-    
+
     return sessions.map(s => {
       if (!s || typeof s !== 'object') return null;
       
@@ -182,16 +228,15 @@ function getSessions() {
 
 function saveSessions(sessions) {
   try {
-    const quota = checkStorageQuota();
-    
-    if (quota.warning) {
-      showToast('Storage almost full. Consider deleting old sessions.', 'warning');
-    }
-    
     const serialized = JSON.stringify(sessions);
-    
+
     // Try to save and catch quota errors
     localStorage.setItem(STORAGE_KEY, serialized);
+    sessionsCache = null; // re-read (and re-validate) on next getSessions()
+
+    if (isNearQuota(serialized.length)) {
+      showWarningToast('Storage almost full. Consider deleting old sessions.');
+    }
     return true;
   } catch (e) {
     console.error('Error saving sessions:', e);
@@ -350,6 +395,9 @@ function updateTab(tabId, props) {
 
 // ─── Loading States ──────────────────────────────────────────────────────────
 
+// Original children of buttons swapped to "Loading...", restored afterwards.
+const savedButtonContent = new WeakMap();
+
 function setLoadingState(loading, context = '') {
   isOperationInProgress = loading;
   
@@ -357,12 +405,13 @@ function setLoadingState(loading, context = '') {
   buttons.forEach(btn => {
     btn.disabled = loading;
     if (loading) {
-      btn.dataset.originalText = btn.innerHTML;
-      btn.innerHTML = '<span class="material-symbols-outlined">hourglass_empty</span> Loading...';
-    } else {
-      if (btn.dataset.originalText) {
-        btn.innerHTML = btn.dataset.originalText;
+      if (!savedButtonContent.has(btn)) {
+        savedButtonContent.set(btn, [...btn.childNodes]);
       }
+      btn.replaceChildren(icon('hourglass_empty'), ' Loading...');
+    } else if (savedButtonContent.has(btn)) {
+      btn.replaceChildren(...savedButtonContent.get(btn));
+      savedButtonContent.delete(btn);
     }
   });
 }
@@ -551,9 +600,7 @@ async function confirmSaveName() {
   let name = input.value.trim();
   
   if (!name) {
-    const now = new Date();
-    name = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-      ', ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    name = formatDateTime(new Date(), ', ');
   }
   
   if (findDuplicateSession(name)) {
@@ -603,32 +650,19 @@ function renderChecklist(tabs) {
   const container = document.getElementById('tabChecklist');
   if (!container) return;
   
-  container.innerHTML = '';
-  
+  const frag = document.createDocumentFragment();
+
   tabs.forEach((tab, i) => {
-    const label = document.createElement('label');
-    label.className = 'check-item';
-    
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = true;
     cb.dataset.i = i;
     cb.setAttribute('aria-label', `Select ${tab.title || tab.url}`);
-    
-    const img = document.createElement('img');
-    img.className = 'favicon';
-    img.src = tab.favIconUrl || '';
-    img.alt = '';
-    img.loading = 'lazy';
-    img.onerror = function () { this.style.display = 'none'; };
-    
-    const span = document.createElement('span');
-    span.className = 'item-title';
-    span.textContent = tab.title || tab.url || 'Untitled';
-    
-    label.append(cb, img, span);
-    container.appendChild(label);
+
+    frag.appendChild(checkItem(cb, tab.url, tab.title || tab.url || 'Untitled'));
   });
+
+  container.replaceChildren(frag);
 }
 
 async function confirmSaveChecklist() {
@@ -719,9 +753,8 @@ function renderSessionList() {
   
   const sessions = getSessions();
   
-  list.innerHTML = '';
-  
   if (!sessions.length) {
+    list.replaceChildren();
     empty.style.display = 'block';
     empty.textContent = 'No saved sessions';
     return;
@@ -730,11 +763,24 @@ function renderSessionList() {
   empty.style.display = 'none';
   
   // Sort by savedAt descending (newest first)
-  const sortedSessions = [...sessions].sort((a, b) => b.savedAt - a.savedAt);
+  sessions.sort((a, b) => b.savedAt - a.savedAt);
   
-  sortedSessions.forEach(s => list.appendChild(createSessionCard(s)));
+  const frag = document.createDocumentFragment();
+  sessions.forEach(s => frag.appendChild(createSessionCard(s)));
+  list.replaceChildren(frag);
 }
 
+function iconButton(iconName, title, ariaLabel, onClick, danger = false) {
+  const btn = document.createElement('button');
+  btn.className = danger ? 'icon-btn danger' : 'icon-btn';
+  btn.title = title;
+  btn.setAttribute('aria-label', ariaLabel);
+  btn.appendChild(icon(iconName));
+  btn.addEventListener('click', e => { e.stopPropagation(); onClick(); });
+  return btn;
+}
+
+// The card holds only the summary; the edit panel is built by buildEditPanel() when opened.
 function createSessionCard(session) {
   const card = document.createElement('div');
   card.className = 'session-card';
@@ -742,7 +788,6 @@ function createSessionCard(session) {
   card.setAttribute('role', 'article');
   card.setAttribute('aria-label', `Session: ${session.name}`);
   
-  // ── Header ──
   const header = document.createElement('div');
   header.className = 'session-header';
   
@@ -757,10 +802,8 @@ function createSessionCard(session) {
   
   const meta = document.createElement('div');
   meta.className = 'session-meta';
-  const d = new Date(session.savedAt);
-  const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-  meta.textContent = `${dateStr} ${timeStr} · ${session.tabs.length} tab${session.tabs.length !== 1 ? 's' : ''}`;
+  const count = session.tabs.length;
+  meta.textContent = `${formatDateTime(new Date(session.savedAt))} · ${count} tab${count !== 1 ? 's' : ''}`;
   
   const favRow = document.createElement('div');
   favRow.className = 'session-favicons';
@@ -773,45 +816,22 @@ function createSessionCard(session) {
   actions.setAttribute('role', 'toolbar');
   actions.setAttribute('aria-label', `Actions for ${session.name}`);
   
-  // Edit button
-  const pencilBtn = document.createElement('button');
-  pencilBtn.className = 'icon-btn';
-  pencilBtn.title = 'Edit session';
-  pencilBtn.setAttribute('aria-label', `Edit ${session.name}`);
-  pencilBtn.innerHTML = '<span class="material-symbols-outlined">edit</span>';
-  pencilBtn.addEventListener('click', e => { e.stopPropagation(); toggleEdit(session.id); });
+  actions.append(
+    iconButton('edit', 'Edit session', `Edit ${session.name}`, () => toggleEdit(session.id)),
+    iconButton('restore', 'Restore tabs', `Restore ${session.name}`, () => restoreSession(session)),
+    iconButton('close', 'Close matching open tabs', `Close tabs matching ${session.name}`, () => closeMatchingTabs(session), true),
+    iconButton('delete', 'Delete session', `Delete ${session.name}`, () => deleteSession(session), true)
+  );
   
-  // Restore button
-  const restoreBtn = document.createElement('button');
-  restoreBtn.className = 'icon-btn';
-  restoreBtn.title = 'Restore tabs';
-  restoreBtn.setAttribute('aria-label', `Restore ${session.name}`);
-  restoreBtn.innerHTML = '<span class="material-symbols-outlined">restore</span>';
-  restoreBtn.addEventListener('click', e => { e.stopPropagation(); restoreSession(session); });
-  
-  // Close matching button
-  const closeMatchBtn = document.createElement('button');
-  closeMatchBtn.className = 'icon-btn danger';
-  closeMatchBtn.title = 'Close matching open tabs';
-  closeMatchBtn.setAttribute('aria-label', `Close tabs matching ${session.name}`);
-  closeMatchBtn.innerHTML = '<span class="material-symbols-outlined">close</span>';
-  closeMatchBtn.addEventListener('click', e => { e.stopPropagation(); closeMatchingTabs(session); });
-  
-  // Delete button
-  const trashBtn = document.createElement('button');
-  trashBtn.className = 'icon-btn danger';
-  trashBtn.title = 'Delete session';
-  trashBtn.setAttribute('aria-label', `Delete ${session.name}`);
-  trashBtn.innerHTML = '<span class="material-symbols-outlined">delete</span>';
-  trashBtn.addEventListener('click', e => { e.stopPropagation(); deleteSession(session); });
-  
-  actions.append(pencilBtn, restoreBtn, closeMatchBtn, trashBtn);
   header.append(info, actions);
   card.appendChild(header);
   
-  // ── Edit Panel ──
+  return card;
+}
+
+function buildEditPanel(session) {
   const editPanel = document.createElement('div');
-  editPanel.className = 'edit-panel hidden';
+  editPanel.className = 'edit-panel';
   editPanel.setAttribute('role', 'region');
   editPanel.setAttribute('aria-label', `Edit ${session.name}`);
   
@@ -822,7 +842,6 @@ function createSessionCard(session) {
   nameInput.maxLength = MAX_NAME_LENGTH;
   nameInput.placeholder = 'Session name';
   nameInput.setAttribute('aria-label', 'Session name');
-  nameInput.setAttribute('aria-describedby', `edit-name-${session.id}`);
   
   const editList = document.createElement('div');
   editList.className = 'edit-checklist';
@@ -830,28 +849,12 @@ function createSessionCard(session) {
   editList.setAttribute('aria-label', 'Select tabs to keep');
   
   session.tabs.forEach((t, i) => {
-    const label = document.createElement('label');
-    label.className = 'check-item';
-    
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = true;
     cb.dataset.i = i;
     cb.setAttribute('aria-label', `Keep ${t.title || t.url}`);
-    
-    const img = document.createElement('img');
-    img.className = 'favicon';
-    img.src = t.favIconUrl || '';
-    img.alt = '';
-    img.loading = 'lazy';
-    img.onerror = function () { this.style.display = 'none'; };
-    
-    const span = document.createElement('span');
-    span.className = 'item-title';
-    span.textContent = t.title || t.url || 'Untitled';
-    
-    label.append(cb, img, span);
-    editList.appendChild(label);
+    editList.appendChild(checkItem(cb, t.url, t.title || t.url || 'Untitled'));
   });
   
   // ── Add New Tabs Section ──
@@ -860,7 +863,7 @@ function createSessionCard(session) {
 
   const addHeader = document.createElement('div');
   addHeader.className = 'edit-section-header';
-  addHeader.innerHTML = '<span class="material-symbols-outlined">add_circle</span> Add open tabs';
+  addHeader.append(icon('add_circle'), ' Add open tabs');
 
   const addTabsList = document.createElement('div');
   addTabsList.className = 'edit-checklist add-tabs-checklist';
@@ -869,7 +872,7 @@ function createSessionCard(session) {
 
   const addRefresh = document.createElement('button');
   addRefresh.className = 'btn btn-secondary add-refresh-btn';
-  addRefresh.innerHTML = '<span class="material-symbols-outlined">refresh</span> Refresh';
+  addRefresh.append(icon('refresh'), ' Refresh');
   addRefresh.setAttribute('aria-label', 'Refresh list of open tabs');
   addRefresh.addEventListener('click', () => populateAddTabs(session.id));
 
@@ -898,22 +901,14 @@ function createSessionCard(session) {
     if (e.key === 'Escape') cancelEdit(session.id);
   });
   
-  card.appendChild(editPanel);
-  
-  return card;
+  return editPanel;
 }
 
 function renderFavicons(tabs, container) {
   const show = Math.min(tabs.length, MAX_FAVICONS);
   
   for (let i = 0; i < show; i++) {
-    const img = document.createElement('img');
-    img.className = 'favicon';
-    img.src = tabs[i].favIconUrl || '';
-    img.alt = '';
-    img.loading = 'lazy';
-    img.onerror = function () { this.style.display = 'none'; };
-    container.appendChild(img);
+    container.appendChild(faviconImg(tabs[i].url));
   }
   
   if (tabs.length > MAX_FAVICONS) {
@@ -927,7 +922,7 @@ function renderFavicons(tabs, container) {
 // ─── Edit Mode with Improved Validation ───────────────────────────────────────
 
 async function populateAddTabs(id) {
-  const card = document.querySelector(`.session-card[data-id="${id}"]`);
+  const card = findCard(id);
   if (!card) return;
 
   const addTabsList = card.querySelector('.add-tabs-checklist');
@@ -944,20 +939,13 @@ async function populateAddTabs(id) {
     const validTabs = tabs.filter(t => !isBrowserUrl(t.url) && isValidUrl(t.url));
     const newTabs = validTabs.filter(t => !existingUrls.has(t.url));
 
-    addTabsList.innerHTML = '';
-
     if (newTabs.length === 0) {
-      const msg = document.createElement('div');
-      msg.className = 'list-note';
-      msg.textContent = 'No new tabs to add';
-      addTabsList.appendChild(msg);
+      addTabsList.replaceChildren(listNote('No new tabs to add'));
       return;
     }
 
-    newTabs.forEach((tab, i) => {
-      const label = document.createElement('label');
-      label.className = 'check-item';
-
+    const frag = document.createDocumentFragment();
+    newTabs.forEach(tab => {
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.checked = false;
@@ -965,25 +953,20 @@ async function populateAddTabs(id) {
       cb.dataset.addTitle = tab.title || '';
       cb.dataset.addFavicon = tab.favIconUrl || '';
       cb.setAttribute('aria-label', `Add ${tab.title || tab.url}`);
-
-      const img = document.createElement('img');
-      img.className = 'favicon';
-      img.src = tab.favIconUrl || '';
-      img.alt = '';
-      img.loading = 'lazy';
-      img.onerror = function () { this.style.display = 'none'; };
-
-      const span = document.createElement('span');
-      span.className = 'item-title';
-      span.textContent = tab.title || tab.url || 'Untitled';
-
-      label.append(cb, img, span);
-      addTabsList.appendChild(label);
+      frag.appendChild(checkItem(cb, tab.url, tab.title || tab.url || 'Untitled'));
     });
+    addTabsList.replaceChildren(frag);
   } catch (error) {
     console.error('Error loading tabs for add:', error);
-    addTabsList.innerHTML = '<div class="list-note list-note-error">Failed to load tabs</div>';
+    addTabsList.replaceChildren(listNote('Failed to load tabs', true));
   }
+}
+
+function listNote(text, isError = false) {
+  const msg = document.createElement('div');
+  msg.className = isError ? 'list-note list-note-error' : 'list-note';
+  msg.textContent = text;
+  return msg;
 }
 
 function toggleEdit(id) {
@@ -993,38 +976,39 @@ function toggleEdit(id) {
     if (currentEditingId !== null) cancelEdit(currentEditingId);
     currentEditingId = id;
     
-    const card = document.querySelector(`.session-card[data-id="${id}"]`);
-    if (!card) return;
-    
-    const panel = card.querySelector('.edit-panel');
-    if (panel) {
-      panel.classList.remove('hidden');
-      
-      // Focus the name input
-      const nameInput = panel.querySelector('.input');
-      if (nameInput) setTimeout(() => nameInput.focus(), 100);
-      
-      // Load open tabs for adding
-      populateAddTabs(id);
+    const card = findCard(id);
+    const session = getSessions().find(s => s.id === id);
+    if (!card || !session) {
+      currentEditingId = null;
+      return;
     }
+
+    // Built fresh on every open, so a cancelled edit never leaves stale state behind.
+    const panel = buildEditPanel(session);
+    card.appendChild(panel);
+    panel.querySelector('.input').focus();
+
+    // Load open tabs for adding
+    populateAddTabs(id);
   }
+}
+
+function findCard(id) {
+  return document.querySelector(`.session-card[data-id="${CSS.escape(id)}"]`);
 }
 
 function cancelEdit(id) {
   if (currentEditingId !== id) return;
   currentEditingId = null;
-  
-  const card = document.querySelector(`.session-card[data-id="${id}"]`);
-  if (!card) return;
-  
-  const panel = card.querySelector('.edit-panel');
-  if (panel) panel.classList.add('hidden');
+
+  const panel = findCard(id)?.querySelector('.edit-panel');
+  if (panel) panel.remove();
 }
 
 function saveEdit(id, skipDuplicateCheck = false) {
   if (isOperationInProgress) return;
   
-  const card = document.querySelector(`.session-card[data-id="${id}"]`);
+  const card = findCard(id);
   if (!card) return;
   
   const panel = card.querySelector('.edit-panel');
@@ -1184,40 +1168,26 @@ function deleteSession(session, title = 'Delete session?') {
 // ─── Import/Export UI Setup ───────────────────────────────────────────────────
 
 function setupImportExport() {
-  // Add export button to header
   const header = document.querySelector('.header');
-  if (header) {
-    const exportBtn = document.createElement('button');
-    exportBtn.className = 'icon-btn';
-    exportBtn.title = 'Export sessions';
-    exportBtn.setAttribute('aria-label', 'Export all sessions');
-    exportBtn.innerHTML = '<span class="material-symbols-outlined">download</span>';
-    exportBtn.style.marginLeft = 'auto';
-    exportBtn.addEventListener('click', exportSessions);
-    header.appendChild(exportBtn);
-  }
+  if (!header) return;
   
-  // Add import button to header
-  if (header) {
-    const importBtn = document.createElement('button');
-    importBtn.className = 'icon-btn';
-    importBtn.title = 'Import sessions';
-    importBtn.setAttribute('aria-label', 'Import sessions from file');
-    importBtn.innerHTML = '<span class="material-symbols-outlined">upload</span>';
-    importBtn.style.marginLeft = '4px';
-    importBtn.addEventListener('click', () => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.json';
-      input.onchange = (e) => {
-        if (e.target.files[0]) {
-          importSessions(e.target.files[0]);
-        }
-      };
-      input.click();
-    });
-    header.appendChild(importBtn);
-  }
+  const exportBtn = iconButton('download', 'Export sessions', 'Export all sessions', exportSessions);
+  exportBtn.classList.add('header-export');
+  
+  const importBtn = iconButton('upload', 'Import sessions', 'Import sessions from file', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      if (e.target.files[0]) {
+        importSessions(e.target.files[0]).catch(() => {}); // errors already shown as a toast
+      }
+    };
+    input.click();
+  });
+  importBtn.classList.add('header-import');
+  
+  header.append(exportBtn, importBtn);
 }
 
 // ─── Accessibility Enhancements ───────────────────────────────────────────────
@@ -1239,11 +1209,10 @@ function setupAccessibility() {
 // ─── Initialize ─────────────────────────────────────────────────────────────
 
 function init() {
-  // Check storage quota on init
-  const quota = checkStorageQuota();
-  if (quota.warning) {
-    showWarningToast('Storage almost full. Consider deleting old sessions.');
-  }
+  migrateStorage();
+  
+  // Static icons in popup.html
+  document.querySelectorAll('[data-icon]').forEach(el => el.prepend(icon(el.dataset.icon)));
   
   // Setup UI components
   setupImportExport();

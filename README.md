@@ -164,7 +164,7 @@ NesTab/
 
 ## License
 
-MIT © 2026. Free for everyone to use and change.
+MIT © 2026. Free for everyone to use and change. See [LICENSE](LICENSE).
 
 ---
 

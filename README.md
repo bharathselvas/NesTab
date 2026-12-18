@@ -1,17 +1,17 @@
 <div align="center">
 
-<img src="icons/icon48.png" width="100" height="100" alt="NesTAb Logo" />
+<img src="icons/icon128.png" width="100" height="100" alt="NesTAb logo" />
 
 # NesTAb
 
-**NesTAb** — A minimal browser extension that saves your open tabs as named sessions so you can close them, free up RAM, and restore them anytime with one click. Built for people who live with too many tabs open and need a smarter way to manage them without losing anything.
+**Save your open tabs as named sessions, close them, and bring them back with one click.**
 
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+A small, fast browser extension for people who live with too many tabs open.
+
+[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](#license)
 [![Manifest](https://img.shields.io/badge/manifest-v3-green?style=flat-square)](manifest.json)
-[![Browser](https://img.shields.io/badge/browser-Chrome%20%7C%20Opera-orange?style=flat-square)]()
-[![Version](https://img.shields.io/badge/version-1.2-brightgreen?style=flat-square)]()
-
-*Built for people who live with too many tabs open.*
+[![Browser](https://img.shields.io/badge/browser-Chrome%20%7C%20Opera-orange?style=flat-square)](#install)
+[![Version](https://img.shields.io/badge/version-1.3-brightgreen?style=flat-square)](#changelog)
 
 <br/>
 
@@ -23,9 +23,9 @@
 
 ## Why NesTAb?
 
-Every browser session turns into tab chaos. You're afraid to close tabs because you'll lose them. So they pile up, eating RAM, slowing everything down.
+Tabs pile up because closing them feels like losing them. They eat memory, slow the browser down, and make the one tab you need hard to find.
 
-NesTAb fixes that. Save your tabs into named sessions, close them guilt-free, and bring them back whenever you need them.
+NesTAb lets you save a group of tabs as a named session, close them without worry, and reopen them whenever you need them.
 
 ---
 
@@ -33,55 +33,61 @@ NesTAb fixes that. Save your tabs into named sessions, close them guilt-free, an
 
 | | Feature | Description |
 |---|---|---|
-| 💾 | **Save sessions** | Save all or selected tabs into a named session |
-| ✅ | **Selective saving** | Pick exactly which tabs to save before closing |
-| ↗️ | **Restore sessions** | Reopen every tab from a saved session instantly |
-| ✏️ | **Edit sessions** | Rename, remove, or add new tabs to any session |
-| ➕ | **Add tabs in edit** | Add currently open tabs to an existing session while editing |
-| ✕ | **Close matching tabs** | Close open tabs that belong to a saved session |
-| ⚡ | **Close all tabs** | Clear the window and open a fresh tab |
-| 📥 | **Import sessions** | Restore sessions from a JSON backup file |
-| 📤 | **Export sessions** | Backup all sessions as a JSON file |
-| 🛡️ | **Safe deletions** | Every destructive action asks for confirmation |
-| 💽 | **Persistent storage** | Sessions survive popup close and browser restarts |
+| 💾 | **Save sessions** | Save all or just the tabs you pick into a named session; the saved tabs close for you |
+| ↩️ | **Restore sessions** | Reopen every tab from a session in one click |
+| ✏️ | **Edit sessions** | Rename a session, drop tabs, or add tabs that are open right now |
+| ✖️ | **Close matching tabs** | Close the open tabs that belong to a session |
+| ⚡ | **Close all tabs** | Clear the window and start with a fresh tab |
+| 📤 | **Export and import** | Back up all sessions to a JSON file and restore them later |
+| 🛡️ | **Safe by default** | Every destructive action asks for confirmation first |
+| 🚀 | **Fast and offline** | Icons and favicons are bundled or local, so the popup makes no network requests |
+| ♿ | **Accessible** | Labelled controls, keyboard support, and <kbd>Esc</kbd> to back out of anything |
 
 ---
 
 ## Install
 
-### Chrome
-```bash
-1. Go to chrome://extensions
-2. Enable Developer mode (top right toggle)
-3. Click Load unpacked → select the nestab folder
-```
+NesTAb isn't on the extension stores yet, so load it unpacked. First get the files, either way:
 
-### Opera
-```bash
-1. Go to opera://extensions
-2. Enable Developer mode (top right toggle)
-3. Click Load unpacked → select the nestab folder
-```
+- **Download:** grab `NesTAb-vX.Y.zip` from the [latest release](https://github.com/bharathselvas/NesTab/releases/latest) and unzip it, which gives a `nestab` folder
+- **Clone:** `git clone https://github.com/bharathselvas/NesTab.git`
+
+**Chrome**
+
+1. Open `chrome://extensions`
+2. Turn on **Developer mode** (top right)
+3. Click **Load unpacked** and select the `nestab` (or cloned `NesTab`) folder
+
+**Opera**
+
+1. Open `opera://extensions`
+2. Turn on **Developer mode** (top right)
+3. Click **Load unpacked** and select the `nestab` (or cloned `NesTab`) folder
+
+> **Updating:** replace the files with the new release (or `git pull`), then click the reload icon on the NesTAb card in the extensions page. Version 1.3 adds the `favicon` permission, so Chrome may ask you to re-enable the extension.
 
 ---
 
 ## How to use
 
-**1. Save a session**
-Click the NesTAb icon → click **Save Session** → name it → select tabs → confirm
+**Save a session**
+Click the NesTAb icon → **Save Session** → enter a name (or leave it blank to use the date and time) → tick the tabs to keep → **Save & Close Selected**. The tab you're on stays open.
 
-**2. Manage sessions**
-Each saved session has four action buttons:
+**Manage a session**
+Each saved session has four buttons:
 
-| Button | Action |
+| Button | What it does |
 |--------|--------|
-| ✏️ Pencil | Edit session name, remove tabs, or add new open tabs |
-| ↗️ Restore | Reopen all saved tabs in new tabs |
-| ✕ X | Close currently open tabs matching this session |
-| 🗑️ Trash | Delete the session permanently |
+| ✏️ Edit | Rename the session, untick tabs to remove them, or add tabs that are open now |
+| 🕘 Restore | Reopen all of the session's tabs in the background |
+| ✖️ Close | Close the open tabs whose addresses match this session |
+| 🗑️ Delete | Delete the session (asks first) |
 
-**3. Free up RAM**
-Click **Close All Tabs** to clear your window instantly.
+**Clear the window**
+**Close All Tabs** closes every tab in the current window and leaves one new tab.
+
+**Back up**
+Use the ⬇️ export and ⬆️ import buttons in the header to save or load a JSON backup.
 
 ---
 
@@ -97,34 +103,72 @@ Click **Close All Tabs** to clear your window instantly.
 
 ---
 
+## Privacy and permissions
+
+Your sessions are stored only in your browser. NesTAb has no server, no account, and no tracking, and the popup makes no network requests.
+
+| Permission | Why it's needed |
+|---|---|
+| `tabs` | Read the open tabs' titles and addresses to save, restore, and close them |
+| `favicon` | Show site icons from the browser's own cache instead of fetching them from websites |
+
+---
+
 ## Tech stack
 
-- HTML · CSS · Vanilla JavaScript
+- HTML, CSS, and plain JavaScript, with no framework and no build step
 - Chrome Extension Manifest V3
-- `localStorage` for session persistence
-- Google Material Symbols (outline) via CDN
+- `localStorage` for saved sessions, with versioned migrations
+- Material Symbols (outlined) icons bundled as inline SVG
+- `generate_icons.py` (Python and Pillow) creates the extension icons
+
+```
+NesTab/
+├── manifest.json      # extension manifest
+├── popup.html         # popup markup
+├── popup.js           # all popup logic
+├── style.css          # popup styles
+├── icons/             # extension icons (16, 48, 128 px)
+└── generate_icons.py  # regenerates the icons
+```
+
+---
+
+## Changelog
+
+### 1.3
+- **Faster popup:** no web font download, and each session's edit panel is built only when you open it
+- **Works offline:** favicons come from the browser's local cache instead of remote sites
+- **Fix:** cancelling an edit now discards it, so reopening shows the session as saved
+
+### 1.2
+- Edit sessions: rename, remove tabs, and add open tabs
+- Import and export sessions as JSON
+- Screen reader and keyboard improvements
+- Fixes: saving the selected tabs, Close All finishing reliably, no more double-escaped text
 
 ---
 
 ## Roadmap
 
 - [ ] Cloud sync across devices
-- [ ] Auto-save session on window close
+- [ ] Auto-save a session when a window closes
 - [ ] Keyboard shortcuts
 - [ ] Firefox support
+- [ ] Publish to the Chrome Web Store
 
 ---
 
 ## License
 
-MIT © 2026 — Built for personal use, free for everyone.
+MIT © 2026. Free for everyone to use and change.
 
 ---
 
 <div align="center">
 
-Made with focus by a developer tired of tab chaos.
+Made by a developer tired of tab chaos.
 
-⭐ Star this repo if NesTAb saves your RAM
+⭐ Star the repo if NesTAb tames your tabs.
 
 </div>

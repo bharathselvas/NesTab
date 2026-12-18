@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="icons/icon128.png" width="100" height="100" alt="NesTAb logo" />
+<img src="icons/icon128.png" width="100" height="100" alt="NesTab logo" />
 
-# NesTAb
+# NesTab
 
 **Save your open tabs as named sessions, close them, and bring them back with one click.**
 
@@ -11,21 +11,21 @@ A small, fast browser extension for people who live with too many tabs open.
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](#license)
 [![Manifest](https://img.shields.io/badge/manifest-v3-green?style=flat-square)](manifest.json)
 [![Browser](https://img.shields.io/badge/browser-Chrome%20%7C%20Opera-orange?style=flat-square)](#install)
-[![Version](https://img.shields.io/badge/version-1.3-brightgreen?style=flat-square)](#changelog)
+[![Version](https://img.shields.io/badge/version-1.3.1-brightgreen?style=flat-square)](#changelog)
 
 <br/>
 
-<img src="screenshots/sessions.png" width="380" alt="NesTAb popup showing saved sessions" />
+<img src="screenshots/sessions.png" width="380" alt="NesTab popup showing saved sessions" />
 
 </div>
 
 ---
 
-## Why NesTAb?
+## Why NesTab?
 
 Tabs pile up because closing them feels like losing them. They eat memory, slow the browser down, and make the one tab you need hard to find.
 
-NesTAb lets you save a group of tabs as a named session, close them without worry, and reopen them whenever you need them.
+NesTab lets you save a group of tabs as a named session, close them without worry, and reopen them whenever you need them.
 
 ---
 
@@ -47,9 +47,9 @@ NesTAb lets you save a group of tabs as a named session, close them without worr
 
 ## Install
 
-NesTAb isn't on the extension stores yet, so load it unpacked. First get the files, either way:
+NesTab isn't on the extension stores yet, so load it unpacked. First get the files, either way:
 
-- **Download:** grab `NesTAb-vX.Y.zip` from the [latest release](https://github.com/bharathselvas/NesTab/releases/latest) and unzip it, which gives a `nestab` folder
+- **Download:** grab `NesTab-vX.Y.zip` from the [latest release](https://github.com/bharathselvas/NesTab/releases/latest) and unzip it, which gives a `nestab` folder
 - **Clone:** `git clone https://github.com/bharathselvas/NesTab.git`
 
 **Chrome**
@@ -64,14 +64,14 @@ NesTAb isn't on the extension stores yet, so load it unpacked. First get the fil
 2. Turn on **Developer mode** (top right)
 3. Click **Load unpacked** and select the `nestab` (or cloned `NesTab`) folder
 
-> **Updating:** replace the files with the new release (or `git pull`), then click the reload icon on the NesTAb card in the extensions page. Version 1.3 adds the `favicon` permission, so Chrome may ask you to re-enable the extension.
+> **Updating:** replace the files with the new release (or `git pull`), then click the reload icon on the NesTab card in the extensions page. Version 1.3 adds the `favicon` permission, so Chrome may ask you to re-enable the extension.
 
 ---
 
 ## How to use
 
 **Save a session**
-Click the NesTAb icon → **Save Session** → enter a name (or leave it blank to use the date and time) → tick the tabs to keep → **Save & Close Selected**. The tab you're on stays open.
+Click the NesTab icon → **Save Session** → enter a name (or leave it blank to use the date and time) → tick the tabs to keep → **Save & Close Selected**. The tab you're on stays open.
 
 **Manage a session**
 Each saved session has four buttons:
@@ -105,7 +105,7 @@ Use the ⬇️ export and ⬆️ import buttons in the header to save or load a 
 
 ## Privacy and permissions
 
-Your sessions are stored only in your browser. NesTAb has no server, no account, and no tracking, and the popup makes no network requests.
+Your sessions are stored only in your browser. NesTab has no server, no account, and no tracking, and the popup makes no network requests.
 
 | Permission | Why it's needed |
 |---|---|
@@ -135,6 +135,9 @@ NesTab/
 ---
 
 ## Changelog
+
+### 1.3.1
+- Renamed from "NesTAb" to **NesTab** for consistent spelling. Saved sessions are kept
 
 ### 1.3
 - **Faster popup:** no web font download, and each session's edit panel is built only when you open it
@@ -169,6 +172,6 @@ MIT © 2026. Free for everyone to use and change.
 
 Made by a developer tired of tab chaos.
 
-⭐ Star the repo if NesTAb tames your tabs.
+⭐ Star the repo if NesTab tames your tabs.
 
 </div>

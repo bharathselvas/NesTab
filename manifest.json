@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "NesTAb",
-  "version": "1.3",
+  "name": "NesTab",
+  "version": "1.3.1",
   "description": "Save, manage and restore your browser tab sessions",
   "icons": {
     "16": "icons/icon16.png",
@@ -10,7 +10,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "NesTAb",
+    "default_title": "NesTab",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

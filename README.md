@@ -11,7 +11,7 @@ A small, fast browser extension for people who live with too many tabs open.
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](#license)
 [![Manifest](https://img.shields.io/badge/manifest-v3-green?style=flat-square)](manifest.json)
 [![Browser](https://img.shields.io/badge/browser-Chrome%20%7C%20Opera-orange?style=flat-square)](#install)
-[![Version](https://img.shields.io/badge/version-1.3.1-brightgreen?style=flat-square)](#changelog)
+[![Version](https://img.shields.io/badge/version-1.3.2-brightgreen?style=flat-square)](#changelog)
 
 <br/>
 
@@ -47,9 +47,11 @@ NesTab lets you save a group of tabs as a named session, close them without worr
 
 ## Install
 
-NesTab isn't on the extension stores yet, so load it unpacked. First get the files, either way:
+**Opera Add-ons:** submitted and waiting for review. The link goes here once it's approved.
 
-- **Download:** grab `NesTab-vX.Y.zip` from the [latest release](https://github.com/bharathselvas/NesTab/releases/latest) and unzip it, which gives a `nestab` folder
+Until then, load it unpacked. First get the files, either way:
+
+- **Download:** grab `NesTab-vX.Y.Z.zip` from the [latest release](https://github.com/bharathselvas/NesTab/releases/latest) and unzip it into a new folder, for example `nestab`
 - **Clone:** `git clone https://github.com/bharathselvas/NesTab.git`
 
 **Chrome**
@@ -136,6 +138,11 @@ NesTab/
 
 ## Changelog
 
+### 1.3.2
+- **Fixed icons:** the toolbar and store icons are now proper 16, 48 and 128 px squares
+- The release zip has the extension files at the top level, ready for store upload
+- New screenshots
+
 ### 1.3.1
 - Renamed from "NesTAb" to **NesTab** for consistent spelling. Saved sessions are kept
 
@@ -159,6 +166,7 @@ NesTab/
 - [ ] Keyboard shortcuts
 - [ ] Firefox support
 - [ ] Publish to the Chrome Web Store
+- [ ] Publish to Opera Add-ons (submitted, in review)
 
 ---
 
